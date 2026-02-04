@@ -1,0 +1,335 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+
+void main() => runApp(SpeedReadingMemoryApp());
+
+class SpeedReadingMemoryApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Speed Reading & Memory Training',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: HomeScreen(),
+    );
+  }
+}
+
+class HomeScreen extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Speed Reading & Memory Training'),
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ElevatedButton(
+                child: Text('Speed Reading'),
+                onPressed: () {
+                  Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => SpeedReadingScreen()));
+                },
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                child: Text('Memory Training'),
+                onPressed: () {
+                  Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => MemoryTrainingScreen()));
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class SpeedReadingScreen extends StatefulWidget {
+  @override
+  _SpeedReadingScreenState createState() => _SpeedReadingScreenState();
+}
+
+class _SpeedReadingScreenState extends State<SpeedReadingScreen> {
+  final List<String> words = [
+    "apple", "banana", "cognitive", "development", "enhance",
+    "focus", "memory", "quickly", "reading", "technique",
+    "learning", "practice", "speed", "mind", "brain",
+    "attention", "improve", "skill", "challenge", "success"
+  ];
+  int currentIndex = 0;
+  int speedMs = 500;
+  Timer? timer;
+  bool isRunning = false;
+
+  void startReading() {
+    timer?.cancel();
+    timer = Timer.periodic(Duration(milliseconds: speedMs), (timer) {
+      setState(() {
+        currentIndex++;
+        if (currentIndex >= words.length) {
+          currentIndex = 0;
+        }
+      });
+    });
+    setState(() { isRunning = true; });
+  }
+
+  void stopReading() {
+    timer?.cancel();
+    setState(() { isRunning = false; });
+  }
+
+  void faster() {
+    if (speedMs > 100) {
+      speedMs -= 100;
+      if(isRunning) {
+        startReading();
+      }
+    }
+  }
+
+  void slower() {
+    speedMs += 100;
+    if(isRunning) {
+      startReading();
+    }
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentWord = words[currentIndex];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Speed Reading'),
+      ),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Text(
+              currentWord,
+              style: TextStyle(fontSize: 48, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 40),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ElevatedButton(
+                  onPressed: isRunning ? stopReading : startReading,
+                  child: Text(isRunning ? 'Stop' : 'Start'),
+                ),
+                const SizedBox(width: 20),
+                ElevatedButton(
+                  onPressed: slower,
+                  child: Text('Slower'),
+                ),
+                const SizedBox(width: 20),
+                ElevatedButton(
+                  onPressed: faster,
+                  child: Text('Faster'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Text('Speed: ${speedMs} ms per word'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class MemoryTrainingScreen extends StatefulWidget {
+  @override
+  _MemoryTrainingScreenState createState() => _MemoryTrainingScreenState();
+}
+
+class _MemoryTrainingScreenState extends State<MemoryTrainingScreen> {
+  final List<String> allWords = [
+    "apple", "banana", "cognitive", "development", "enhance",
+    "focus", "memory", "quickly", "reading", "technique",
+    "learning", "practice", "speed", "mind", "brain",
+    "attention", "improve", "skill", "challenge", "success"
+  ];
+
+  late List<String> memoryWords; 
+  late List<String> options;    
+  int currentWordIndex = 0;
+  bool showWords = true;
+  bool answered = false;
+  bool isCorrect = false;
+  int score = 0;
+  final int wordsToMemorizeCount = 5;
+
+  @override
+  void initState() {
+    super.initState();
+    startNewRound();
+  }
+
+  void startNewRound() {
+    final random = Random();
+    memoryWords = (allWords.toList()..shuffle()).take(wordsToMemorizeCount).toList();
+    currentWordIndex = 0;
+    showWords = true;
+    answered = false;
+    isCorrect = false;
+    score = 0;
+
+    Future.delayed(Duration(seconds: 5), () {
+      setState(() {
+        showWords = false;
+      });
+    });
+  }
+
+  void answer(String answer) {
+    if (answered) return;
+
+    setState(() {
+      answered = true;
+      isCorrect = answer == memoryWords[currentWordIndex];
+      if (isCorrect) score++;
+    });
+
+    Future.delayed(Duration(seconds: 2), () {
+      if (currentWordIndex + 1 < memoryWords.length) {
+        setState(() {
+          currentWordIndex++;
+          answered = false;
+          isCorrect = false;
+          prepareOptions();
+        });
+      } else {
+        showDialog(
+          context: context,
+          builder: (_) => AlertDialog(
+            title: Text('Training Complete'),
+            content: Text('Your score: $score / ${memoryWords.length}'),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  startNewRound();
+                },
+                child: Text('New Round'),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  Navigator.of(context).pop();
+                },
+                child: Text('Exit'),
+              ),
+            ],
+          )
+        );
+      }
+    });
+  }
+
+  void prepareOptions() {
+    final random = Random();
+    final correctWord = memoryWords[currentWordIndex];
+    final distractors = allWords.where((w) => w != correctWord).toList()..shuffle();
+    options = (distractors.take(3).toList()..add(correctWord))..shuffle();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (showWords) {
+      return Scaffold(
+        appBar: AppBar(title: Text('Memory Training')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  'Memorize these words:',
+                  style: TextStyle(fontSize: 24),
+                ),
+                const SizedBox(height: 20),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: memoryWords
+                      .map((w) => Chip(label: Text(w, style: TextStyle(fontSize: 18))))
+                      .toList(),
+                ),
+                const SizedBox(height: 40),
+                Text('Words will disappear in 5 seconds...', style: TextStyle(fontSize: 16)),
+              ],
+            ),
+          ),
+        ),
+      );
+    } else {
+      if (!answered) prepareOptions();
+
+      return Scaffold(
+        appBar: AppBar(title: Text('Memory Training')),
+        body: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 40.0, horizontal: 16),
+          child: Column(
+            children: [
+              Text(
+                'Which word did you see?',
+                style: TextStyle(fontSize: 24),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                memoryWords[currentWordIndex],
+                style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 40),
+              ...options.map((opt) => Container(
+                width: double.infinity,
+                margin: EdgeInsets.symmetric(vertical: 8),
+                child: ElevatedButton(
+                  onPressed: answered ? null : () => answer(opt),
+                  child: Text(opt, style: TextStyle(fontSize: 20)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: answered
+                        ? (opt == memoryWords[currentWordIndex]
+                            ? Colors.green
+                            : opt == options.firstWhere((x) => x == opt)
+                              ? (isCorrect ? null : Colors.red)
+                              : null)
+                        : null,
+                  ),
+                ),
+              )),
+              const SizedBox(height: 20),
+              if (answered)
+                Text(
+                  isCorrect ? 'Correct!' : 'Wrong! The correct word was "${memoryWords[currentWordIndex]}"',
+                  style: TextStyle(fontSize: 20, color: isCorrect ? Colors.green : Colors.red),
+                ),
+              Spacer(),
+              Text('Score: $score / ${memoryWords.length}', style: TextStyle(fontSize: 18)),
+            ],
+          ),
+        ),
+      );
+    }
+  }
+}
